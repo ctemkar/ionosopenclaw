@@ -1,0 +1,54 @@
+{
+  "Bangkok": {
+    "count": 1,
+    "businesses": [
+      "Axis & Spin Sky Lounge & Bar"
+    ]
+  },
+  "Bar": {
+    "count": 29,
+    "businesses": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "Restaurant": {
+    "count": 14,
+    "businesses": [
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "Spa": {
+    "count": 2,
+    "businesses": [
+      null,
+      null
+    ]
+  },
+  "Night Club": {
+    "count": 1,
+    "businesses": [
+      null
+    ]
+  },
+  "Massage": {
+    "count": 1,
+    "businesses": [
+      null
+    ]
+  },
+  "Cafe": {
+    "count": 2,
+    "businesses": [
+      null,
+      null
+    ]
+  }
+}

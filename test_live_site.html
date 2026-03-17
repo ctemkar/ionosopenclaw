@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Live Site Changes</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .test { margin: 20px 0; padding: 15px; border-radius: 5px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0056b3; }
+        code { background: #f8f9fa; padding: 2px 5px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Test Live Website Changes</h1>
+    <p>This page helps you verify that the venue navigation changes are live on <code>https://alpha.lovehappyhours.com/</code></p>
+    
+    <div class="test">
+        <h3>Test 1: Check if venue.html is accessible</h3>
+        <p id="test1-result">Testing...</p>
+        <button onclick="testVenuePage()">Test Now</button>
+    </div>
+    
+    <div class="test">
+        <h3>Test 2: Check app.js for navigation code</h3>
+        <p id="test2-result">Testing...</p>
+        <button onclick="testAppJS()">Test Now</button>
+    </div>
+    
+    <div class="test">
+        <h3>Test 3: Test actual navigation</h3>
+        <p>Try these test links:</p>
+        <ul>
+            <li><a href="https://alpha.lovehappyhours.com/" target="_blank">Main Website</a></li>
+            <li><a href="https://alpha.lovehappyhours.com/venue.html?id=00e12267-9822-4d32-8bc8-5d1925f90b12" target="_blank">Sample Venue Page</a></li>
+        </ul>
+        <p><strong>Note:</strong> If you don't see changes, try:</p>
+        <ol>
+            <li><strong>Hard refresh</strong>: Ctrl+F5 (Windows) or Cmd+Shift+R (Mac)</li>
+            <li><strong>Clear cache</strong>: Ctrl+Shift+Delete (most browsers)</li>
+            <li><strong>Try incognito/private mode</strong></li>
+            <li><strong>Wait 5-10 minutes</strong> for CDN cache to clear</li>
+        </ol>
+    </div>
+    
+    <div class="test">
+        <h3>Quick Fix: Force Cache Busting</h3>
+        <p>If changes aren't showing, you can add cache-busting parameters:</p>
+        <code>https://alpha.lovehappyhours.com/?v=2</code><br>
+        <code>https://alpha.lovehappyhours.com/app.js?v=2</code>
+        <p>Or modify the deployment to add version numbers to file URLs.</p>
+    </div>
+    
+    <script>
+        async function testVenuePage() {
+            const result = document.getElementById('test1-result');
+            try {
+                const response = await fetch('https://alpha.lovehappyhours.com/venue.html');
+                if (response.ok) {
+                    result.innerHTML = '<span style="color: green;">✓ venue.html is accessible on live site</span>';
+                    result.parentElement.className = 'test success';
+                } else {
+                    result.innerHTML = '<span style="color: red;">✗ venue.html not found (status: ' + response.status + ')</span>';
+                    result.parentElement.className = 'test error';
+                }
+            } catch (error) {
+                result.innerHTML = '<span style="color: red;">✗ Error: ' + error.message + '</span>';
+                result.parentElement.className = 'test error';
+            }
+        }
+        
+        async function testAppJS() {
+            const result = document.getElementById('test2-result');
+            try {
+                const response = await fetch('https://alpha.lovehappyhours.com/app.js');
+                const text = await response.text();
+                if (text.includes('venue.html?id=')) {
+                    result.innerHTML = '<span style="color: green;">✓ app.js contains venue navigation code</span>';
+                    result.parentElement.className = 'test success';
+                } else {
+                    result.innerHTML = '<span style="color: red;">✗ app.js missing venue navigation code</span>';
+                    result.parentElement.className = 'test error';
+                }
+            } catch (error) {
+                result.innerHTML = '<span style="color: red;">✗ Error: ' + error.message + '</span>';
+                result.parentElement.className = 'test error';
+            }
+        }
+        
+        // Run tests automatically
+        setTimeout(() => {
+            testVenuePage();
+            testAppJS();
+        }, 1000);
+    </script>
+</body>
+</html>

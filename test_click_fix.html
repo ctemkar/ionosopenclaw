@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Click Fix</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .warning { background: #fff3cd; border-color: #ffeaa7; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        code { background: #f8f9fa; padding: 2px 5px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Testing Click Navigation Fix</h1>
+    
+    <div class="test">
+        <h2>1. Check if fixes are deployed:</h2>
+        <p>Open browser console (F12) and check:</p>
+        <ul>
+            <li>Go to: <a href="https://alpha.lovehappyhours.com/" target="_blank">https://alpha.lovehappyhours.com/</a></li>
+            <li>Press <code>F12</code> → Console tab</li>
+            <li>Type: <code>document.querySelector('.business-card')</code></li>
+            <li>Check if it finds a card</li>
+        </ul>
+    </div>
+    
+    <div class="test warning">
+        <h2>2. Common Issues & Solutions:</h2>
+        
+        <h3>🔄 <strong>Browser Cache</strong> (Most likely)</h3>
+        <p><strong>Fix:</strong> Hard refresh</p>
+        <ul>
+            <li><strong>Windows:</strong> Ctrl+F5 or Ctrl+Shift+R</li>
+            <li><strong>Mac:</strong> Cmd+Shift+R or Cmd+Option+R</li>
+            <li><strong>Mobile:</strong> Clear browser cache in settings</li>
+        </ul>
+        
+        <h3>🌐 <strong>CDN/Proxy Cache</strong></h3>
+        <p><strong>Fix:</strong> Wait 5-10 minutes or use direct URL:</p>
+        <p><a href="https://alpha.lovehappyhours.com/?v=2" target="_blank">https://alpha.lovehappyhours.com/?v=2</a></p>
+        
+        <h3>🚫 <strong>JavaScript Error</strong></h3>
+        <p><strong>Check:</strong> Browser console for errors (red text)</p>
+    </div>
+    
+    <div class="test">
+        <h2>3. Direct Test Links:</h2>
+        <p>Try these to bypass any issues:</p>
+        <ul>
+            <li><a href="https://alpha.lovehappyhours.com/venue.html?id=00e12267-9822-4d32-8bc8-5d1925f90b12" target="_blank">
+                Test Venue Page (Axis & Spin)
+            </a></li>
+            <li><a href="https://alpha.lovehappyhours.com/app.js" target="_blank">
+                View app.js source
+            </a> - Search for "Hours not specified"</li>
+            <li><a href="https://alpha.lovehappyhours.com/?nocache=1" target="_blank">
+                Homepage with cache busting
+            </a></li>
+        </ul>
+    </div>
+    
+    <div class="test error">
+        <h2>4. If STILL not working:</h2>
+        <p><strong>Force clear everything:</strong></p>
+        <ol>
+            <li>Open Chrome/Firefox in <strong>Incognito/Private</strong> mode</li>
+            <li>Visit: <a href="https://alpha.lovehappyhours.com/" target="_blank">https://alpha.lovehappyhours.com/</a></li>
+            <li>Click a venue card</li>
+            <li>Should navigate to venue page</li>
+        </ol>
+    </div>
+    
+    <div class="test success">
+        <h2>✅ What should happen:</h2>
+        <ul>
+            <li><strong>Business Hours:</strong> Should show "Hours not specified" not "--:-- - --:--"</li>
+            <li><strong>Happy Hours:</strong> Should show actual times or "Not specified"</li>
+            <li><strong>Clicking:</strong> Should navigate to venue page like:<br>
+                <code>https://alpha.lovehappyhours.com/venue.html?id=00e12267-9822-4d32-8bc8-5d1925f90b12</code></li>
+        </ul>
+    </div>
+    
+    <script>
+        // Quick cache busting for this page
+        document.querySelectorAll('a').forEach(link => {
+            if (link.href.includes('alpha.lovehappyhours.com')) {
+                link.href = link.href + (link.href.includes('?') ? '&' : '?') + 't=' + Date.now();
+            }
+        });
+    </script>
+</body>
+</html>

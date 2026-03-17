@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Actual User Flow</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .step { margin: 20px 0; padding: 15px; border-left: 4px solid #3498db; background: #f8f9fa; }
+        .step.done { border-left-color: #2ecc71; }
+        .step.error { border-left-color: #e74c3c; }
+        button { padding: 10px 20px; margin: 5px; background: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #2980b9; }
+        .log { background: #2c3e50; color: #ecf0f1; padding: 10px; border-radius: 5px; font-family: monospace; margin: 10px 0; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>Testing Actual User Flow</h1>
+    <p>Simulating: User clicks "Explore Listing" → Goes to /#/userHome → Gets location permission error</p>
+    
+    <div class="step" id="step1">
+        <h3>Step 1: Navigate to userHome (simulates clicking "Explore Listing")</h3>
+        <button onclick="goToUserHome()">Go to /#/userHome</button>
+        <div class="log" id="log1"></div>
+    </div>
+    
+    <div class="step" id="step2">
+        <h3>Step 2: Check what happens on userHome page</h3>
+        <button onclick="checkUserHome()">Check userHome Page</button>
+        <div class="log" id="log2"></div>
+    </div>
+    
+    <div class="step" id="step3">
+        <h3>Step 3: Test geolocation directly</h3>
+        <button onclick="testDirectGeolocation()">Test Geolocation</button>
+        <div class="log" id="log3"></div>
+    </div>
+    
+    <div class="step" id="step4">
+        <h3>Step 4: Check for errors</h3>
+        <button onclick="checkForErrors()">Check Errors</button>
+        <div class="log" id="log4"></div>
+    </div>
+
+    <script>
+        function log(step, message) {
+            const logDiv = document.getElementById('log' + step);
+            logDiv.innerHTML += message + '\n';
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log('Step ' + step + ':', message);
+        }
+        
+        function goToUserHome() {
+            log(1, 'Navigating to /#/userHome...');
+            window.location.hash = '#/userHome';
+            setTimeout(() => {
+                log(1, '✅ Navigated to: ' + window.location.href);
+                document.getElementById('step1').classList.add('done');
+            }, 100);
+        }
+        
+        function checkUserHome() {
+            log(2, 'Checking userHome page...');
+            
+            // Check if we're on userHome
+            if (window.location.hash !== '#/userHome') {
+                log(2, '❌ Not on userHome page. Current hash: ' + window.location.hash);
+                return;
+            }
+            
+            log(2, '✅ On userHome page');
+            
+            // Check for geolocation code
+            const scripts = document.getElementsByTagName('script');
+            let foundGeolocation = false;
+            for (let script of scripts) {
+                if (script.textContent.includes('getCurrentPosition') || 
+                    script.textContent.includes('geolocation')) {
+                    foundGeolocation = true;
+                    log(2, '✅ Found geolocation code in script');
+                    break;
+                }
+            }
+            
+            if (!foundGeolocation) {
+                log(2, '⚠ No geolocation code found in inline scripts');
+            }
+            
+            // Check for error elements
+            const errorElements = document.querySelectorAll('.error, [class*="error"], [id*="error"]');
+            log(2, 'Found ' + errorElements.length + ' error elements on page');
+            
+            errorElements.forEach((el, i) => {
+                if (el.textContent && el.textContent.trim()) {
+                    log(2, 'Error element ' + (i+1) + ': ' + el.textContent.trim().substring(0, 100));
+                }
+            });
+            
+            document.getElementById('step2').classList.add('done');
+        }
+        
+        function testDirectGeolocation() {
+            log(3, 'Testing geolocation directly...');
+            
+            if (!navigator.geolocation) {
+                log(3, '❌ Geolocation not available');
+                document.getElementById('step3').classList.add('error');
+                return;
+            }
+            
+            log(3, '✅ Geolocation API available');
+            log(3, 'Requesting location with 10 second timeout...');
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    log(3, '✅ SUCCESS! Got location:');
+                    log(3, '   Latitude: ' + position.coords.latitude);
+                    log(3, '   Longitude: ' + position.coords.longitude);
+                    log(3, '   Accuracy: ' + position.coords.accuracy + ' meters');
+                    document.getElementById('step3').classList.add('done');
+                },
+                function(error) {
+                    log(3, '❌ ERROR getting location:');
+                    log(3, '   Code: ' + error.code);
+                    log(3, '   Message: ' + error.message);
+                    
+                    switch(error.code) {
+                        case 1:
+                            log(3, '   Type: PERMISSION_DENIED');
+                            log(3, '   Fix: User needs to allow location access');
+                            break;
+                        case 2:
+                            log(3, '   Type: POSITION_UNAVAILABLE');
+                            log(3, '   Fix: Check location services');
+                            break;
+                        case 3:
+                            log(3, '   Type: TIMEOUT');
+                            log(3, '   Fix: Increase timeout or retry');
+                            break;
+                        default:
+                            log(3, '   Type: UNKNOWN');
+                    }
+                    
+                    document.getElementById('step3').classList.add('error');
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+        
+        function checkForErrors() {
+            log(4, 'Checking for JavaScript errors...');
+            
+            // Set up error listener
+            window.addEventListener('error', function(event) {
+                log(4, '❌ JavaScript Error:');
+                log(4, '   Message: ' + event.message);
+                log(4, '   File: ' + event.filename);
+                log(4, '   Line: ' + event.lineno + ', Col: ' + event.colno);
+                if (event.error && event.error.stack) {
+                    log(4, '   Stack: ' + event.error.stack.substring(0, 200) + '...');
+                }
+                document.getElementById('step4').classList.add('error');
+            });
+            
+            // Check for unhandled promise rejections
+            window.addEventListener('unhandledrejection', function(event) {
+                log(4, '❌ Unhandled Promise Rejection:');
+                log(4, '   Reason: ' + event.reason);
+                document.getElementById('step4').classList.add('error');
+            });
+            
+            log(4, '✅ Error listeners active. Performing actions that might cause errors...');
+            
+            // Try to trigger any geolocation-related code
+            setTimeout(() => {
+                log(4, 'Testing if geolocation fix is loaded...');
+                if (window.geolocationFix) {
+                    log(4, '✅ Geolocation fix is loaded: ' + window.geolocationFix.version);
+                } else {
+                    log(4, '❌ Geolocation fix NOT loaded');
+                }
+                
+                // Try to simulate what the app might be doing
+                log(4, 'Simulating app behavior...');
+                
+                // Check if there's a button with "Explore" text
+                const buttons = document.querySelectorAll('button, a, [role="button"]');
+                let exploreButton = null;
+                buttons.forEach(btn => {
+                    const text = (btn.textContent || btn.innerText || '').toLowerCase();
+                    if (text.includes('explore') || text.includes('listing')) {
+                        exploreButton = btn;
+                        log(4, '✅ Found button that might be "Explore Listing": ' + text.substring(0, 50));
+                    }
+                });
+                
+                if (!exploreButton) {
+                    log(4, '⚠ No "Explore Listing" button found');
+                }
+                
+                document.getElementById('step4').classList.add('done');
+            }, 1000);
+        }
+        
+        // Initialize
+        window.onload = function() {
+            log(1, 'Page loaded. Current URL: ' + window.location.href);
+            log(1, 'Hash: ' + window.location.hash);
+        };
+    </script>
+    
+    <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+        <h3>Debug Information</h3>
+        <p><strong>Current fix status:</strong> 
+            <span id="fix-status">Checking...</span>
+        </p>
+        <p><strong>Geolocation available:</strong> 
+            <span id="geo-status">Checking...</span>
+        </p>
+        <p><strong>HTTPS:</strong> 
+            <span id="https-status">Checking...</span>
+        </p>
+    </div>
+    
+    <script>
+        // Check fix status
+        setTimeout(() => {
+            document.getElementById('fix-status').textContent = 
+                window.geolocationFix ? 'Loaded (' + (window.geolocationFix.version || 'unknown') + ')' : 'NOT loaded';
+            
+            document.getElementById('geo-status').textContent = 
+                'geolocation' in navigator ? 'Available' : 'NOT available';
+            
+            document.getElementById('https-status').textContent = 
+                window.location.protocol === 'https:' ? 'Yes' : 'No (this will cause issues)';
+        }, 500);
+    </script>
+</body>
+</html>

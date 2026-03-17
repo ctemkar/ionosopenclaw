@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Hours Fix Preview</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .card { 
+            border: 1px solid #ddd; 
+            border-radius: 8px; 
+            padding: 15px; 
+            margin: 15px 0; 
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .old { border-left: 4px solid #e74c3c; background: #fdf2f2; }
+        .new { border-left: 4px solid #2ecc71; background: #f2fdf2; }
+        h3 { margin-top: 0; }
+        .label { font-weight: bold; color: #2c3e50; }
+        .hours { color: #7f8c8d; font-style: italic; }
+        .happy-hours { color: #e74c3c; font-weight: bold; }
+        .note { background: #fff3cd; padding: 10px; border-radius: 5px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Business Hours Fix - Preview</h1>
+    
+    <div class="note">
+        <strong>Problem:</strong> Business hours showing as <code>--:-- - --:--</code> when data is missing<br>
+        <strong>Solution:</strong> Show user-friendly messages instead of placeholder values
+    </div>
+    
+    <h2>Before Fix (Old Display):</h2>
+    <div class="card old">
+        <h3>Axis & Spin Sky Lounge & Bar</h3>
+        <div class="label">Business Hours:</div>
+        <div>--:-- - --:--</div>
+        <div class="label">Happy Hours:</div>
+        <div>0:00 - 0:00</div>
+        <div><em>No specific Happy Hours Published</em></div>
+    </div>
+    
+    <h2>After Fix (New Display):</h2>
+    <div class="card new">
+        <h3>Axis & Spin Sky Lounge & Bar</h3>
+        <div class="label">Business Hours:</div>
+        <div class="hours">Hours not specified</div>
+        <div class="label">Happy Hours:</div>
+        <div class="hours">Not specified</div>
+    </div>
+    
+    <div class="card new">
+        <h3>Brewski Rooftop Bar</h3>
+        <div class="label">Business Hours:</div>
+        <div class="hours">Hours not specified</div>
+        <div class="label">Happy Hours:</div>
+        <div class="happy-hours">18:00 - 19:00</div>
+    </div>
+    
+    <h2>On Venue Detail Pages:</h2>
+    <div class="card new">
+        <h3>Venue Page Display</h3>
+        <div class="label">Business Hours:</div>
+        <div class="hours">
+            <i class="fas fa-info-circle"></i> Hours information not available. 
+            Please contact the venue directly for current operating hours.
+        </div>
+        <div class="label">Happy Hours:</div>
+        <div style="padding: 12px; background: linear-gradient(135deg, #ffd166, #ffb347); border-radius: 8px;">
+            <strong>🎉 Happy Hours Special!</strong><br>
+            <strong>18:00 - 19:00</strong><br>
+            <small>Check with venue for current happy hour deals</small>
+        </div>
+    </div>
+    
+    <div class="note">
+        <strong>Changes deployed to:</strong> https://alpha.lovehappyhours.com/<br>
+        <strong>Refresh page:</strong> Ctrl+F5 (Windows) or Cmd+Shift+R (Mac)<br>
+        <strong>Test venue:</strong> https://alpha.lovehappyhours.com/venue.html?id=00e12267-9822-4d32-8bc8-5d1925f90b12
+    </div>
+</body>
+</html>

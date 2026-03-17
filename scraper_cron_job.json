@@ -1,0 +1,22 @@
+{
+  "name": "business-hours-scraper",
+  "description": "Scrapes business hours from venue websites daily",
+  "schedule": {
+    "kind": "cron",
+    "expr": "0 2 * * *",
+    "tz": "UTC"
+  },
+  "payload": {
+    "kind": "agentTurn",
+    "message": "Run the business hours scraper to update missing hours data. Use the scrape_business_hours.py script.",
+    "model": "custom-api-deepseek-com/deepseek-chat",
+    "thinking": "concise"
+  },
+  "sessionTarget": "isolated",
+  "delivery": {
+    "mode": "announce",
+    "channel": "webchat",
+    "to": "openclaw-tui"
+  },
+  "enabled": true
+}

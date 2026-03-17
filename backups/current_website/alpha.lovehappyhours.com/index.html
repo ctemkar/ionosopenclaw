@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Happy Hours | Openclaw Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-900 text-white">
+    <nav class="p-6 border-b border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <i class="fas fa-cocktail text-cyan-400 text-2xl"></i>
+            <h1 class="text-2xl font-bold text-cyan-400">HappyHours.ai</h1>
+        </div>
+        
+        <div class="flex flex-col md:flex-row items-center gap-4">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-map-marker-alt text-gray-400"></i>
+                <select id="citySelect" class="bg-gray-800 text-white px-4 py-2 rounded-lg border border-gray-700 focus:border-cyan-500 focus:outline-none">
+                    <option value="" disabled selected>Select a city...</option>
+                </select>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <i class="fas fa-location-crosshairs text-gray-400"></i>
+                <button id="detectLocation" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg border border-gray-700 transition">
+                    Detect My Location
+                </button>
+            </div>
+            
+            <div class="text-sm text-gray-400" id="locationStatus">
+                <i class="fas fa-info-circle"></i> Select a city or use location detection
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container mx-auto px-4 py-8">
+        <div class="mb-6">
+            <h2 class="text-xl font-bold mb-2" id="currentCity">Businesses in <span class="text-cyan-400">Bangkok</span></h2>
+            <p class="text-gray-400" id="businessCount">Loading businesses...</p>
+        </div>
+        
+        <div id="map" class="h-[400px] w-full rounded-xl border border-gray-800 mb-8"></div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="venue-grid">
+            <!-- Businesses will be loaded here -->
+        </div>
+        
+        <div id="noResults" class="hidden text-center py-12">
+            <i class="fas fa-store-slash text-4xl text-gray-600 mb-4"></i>
+            <h3 class="text-xl font-bold text-gray-400">No businesses found</h3>
+            <p class="text-gray-500 mt-2">Try selecting a different city</p>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Map initialization
+        let map = L.map('map').setView([13.7563, 100.5018], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        let markers = [];
+        let availableCities = [];
+        
+        // City coordinates for geolocation (add more as needed)
+        const cityCoordinates = {
+            'Bangkok': { lat: 13.7563, lng: 100.5018 },
+            'Mumbai': { lat: 19.0760, lng: 72.8777 },
+            'Delhi': { lat: 28.7041, lng: 77.1025 },
+            'London': { lat: 51.5074, lng: -0.1278 },
+            'New York': { lat: 40.7128, lng: -74.0060 }
+        };
+        
+        // Category colors for placeholder images
+        const categoryColors = {
+            'Bar': 'from-cyan-900/30 to-blue-900/30',
+            'Restaurant': 'from-amber-900/30 to-orange-900/30',
+            'Cafe': 'from-emerald-900/30 to-green-900/30',
+            'Lounge': 'from-purple-900/30 to-pink-900/30',
+            'Pub': 'from-red-900/30 to-rose-900/30',
+            'default': 'from-gray-900/30 to-slate-900/30'
+        };
+        
+        // Category icons
+        const categoryIcons = {
+            'Bar': 'fa-wine-glass-alt',
+            'Restaurant': 'fa-utensils',
+            'Cafe': 'fa-coffee',
+            'Lounge': 'fa-couch',
+            'Pub': 'fa-beer',
+            'default': 'fa-store'
+        };
+        
+        // Format time from ISO string (11:00:00 -> 11:00)
+        function formatTime(timeStr) {
+            if (!timeStr) return null;
+            
+            // Handle different time formats
+            if (timeStr.includes(':')) {
+                const parts = timeStr.split(':');
+                if (parts.length >= 2) {
+                    return `${parts[0]}:${parts[1]}`;
+                }
+            }
+            return timeStr;
+        }
+        
+        // Load available cities
+        async function loadCities() {
+            try {
+                const res = await fetch('/api/cities');
+                const cities = await res.json();
+                availableCities = cities;
+                
+                const select = document.getElementById('citySelect');
+                select.innerHTML = '<option value="" disabled selected>Select a city...</option>';
+                
+                cities.forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    select.appendChild(option);
+                });
+                
+                // If Bangkok is available, select it by default
+                if (cities.includes('Bangkok')) {
+                    select.value = 'Bangkok';
+                    loadCity('Bangkok');
+                } else if (cities.length > 0) {
+                    select.value = cities[0];
+                    loadCity(cities[0]);
+                }
+            } catch (error) {
+                console.error('Error loading cities:', error);
+                document.getElementById('locationStatus').innerHTML = '<i class="fas fa-exclamation-triangle text-yellow-500"></i> Error loading cities';
+            }
+        }
+        
+        // Load businesses for a city
+        async function loadCity(city) {
+            try {
+                document.getElementById('locationStatus').innerHTML = `<i class="fas fa-spinner fa-spin"></i> Loading businesses in ${city}...`;
+                document.getElementById('currentCity').innerHTML = `Businesses in <span class="text-cyan-400">${city}</span>`;
+                
+                const res = await fetch(`/api/venues?city=${encodeURIComponent(city)}`);
+                const data = await res.json();
+                
+                // Update business count
+                const count = data.length;
+                document.getElementById('businessCount').textContent = `${count} business${count !== 1 ? 'es' : ''} found`;
+                
+                // Clear previous markers
+                markers.forEach(marker => map.removeLayer(marker));
+                markers = [];
+                
+                // Update grid
+                const grid = document.getElementById('venue-grid');
+                const noResults = document.getElementById('noResults');
+                
+                if (count === 0) {
+                    grid.innerHTML = '';
+                    noResults.classList.remove('hidden');
+                    document.getElementById('locationStatus').innerHTML = `<i class="fas fa-exclamation-circle text-yellow-500"></i> No businesses found in ${city}`;
+                } else {
+                    noResults.classList.add('hidden');
+                    grid.innerHTML = data.map(v => `
+                        <div class="business-card bg-gray-800 rounded-xl border border-gray-700 hover:border-cyan-500 transition hover:shadow-lg hover:shadow-cyan-500/10 overflow-hidden">
+                            <!-- Business Image -->
+                            <div class="h-48 bg-gradient-to-r ${categoryColors[v.business_category] || categoryColors['default']} relative overflow-hidden">
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas ${categoryIcons[v.business_category] || categoryIcons['default']} text-cyan-400/30 text-6xl"></i>
+                                </div>
+                                <div class="absolute top-4 right-4">
+                                    <span class="px-3 py-1 bg-gray-900/80 backdrop-blur-sm text-cyan-400 text-xs font-bold rounded-full">
+                                        ${v.business_category || 'Business'}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <!-- Business Details -->
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-xl font-bold">${v.name}</h3>
+                                    <div class="flex items-center gap-1 text-yellow-400">
+                                        <i class="fas fa-star"></i>
+                                        <span class="font-bold">4.5</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="space-y-4">
+                                    <!-- Address -->
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-8 h-8 bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0">
+                                            <i class="fas fa-map-marker-alt text-gray-300"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-300 font-medium">${v.address_line1 || 'Address not available'}</p>
+                                            <p class="text-gray-400 text-sm mt-1">${v.city}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Business Hours -->
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-8 h-8 bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0">
+                                            <i class="fas fa-clock text-gray-300"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <p class="text-gray-300 font-medium mb-1">Business Hours</p>
+                                            
+                                            <!-- Regular Opening/Closing Hours - SIMPLIFIED -->
+                                            <div class="bg-gray-900/50 rounded-lg p-3 mb-2">
+                                                <div class="flex justify-between items-center">
+                                                    <span class="text-gray-300 font-medium">Business Hours</span>
+                                                    <span class="text-white font-bold">
+                                                        ${v.opening_hours ? formatTime(v.opening_hours) : '--:--'} - ${v.closing_hours ? formatTime(v.closing_hours) : '--:--'}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Happy Hours -->
+                                            ${v.start_time && v.end_time ? `
+                                            <div class="bg-cyan-900/20 border border-cyan-800/30 rounded-lg p-3">
+                                                <div class="flex justify-between items-center mb-1">
+                                                    <span class="text-cyan-300 font-bold flex items-center gap-2">
+                                                        <i class="fas fa-glass-cheers"></i>
+                                                        Happy Hours
+                                                    </span>
+                                                    <span class="text-green-300 font-bold">${formatTime(v.start_time)} - ${formatTime(v.end_time)}</span>
+                                                </div>
+                                                ${v.days_text ? `
+                                                <div class="flex items-center gap-2 text-sm text-cyan-400/80">
+                                                    <i class="fas fa-calendar-alt"></i>
+                                                    <span>${v.days_text}</span>
+                                                </div>
+                                                ` : ''}
+                                            </div>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Tagline -->
+                                    ${v.tagline ? `
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-8 h-8 bg-gray-700 rounded-lg flex items-center justify-center flex-shrink-0">
+                                            <i class="fas fa-quote-left text-gray-300"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-300 italic">"${v.tagline}"</p>
+                                        </div>
+                                    </div>
+                                    ` : ''}
+                                    
+                                    <!-- Contact & Actions -->
+                                    <div class="flex items-center justify-between pt-4 border-t border-gray-700">
+                                        <div class="flex items-center gap-4">
+                                            <button class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 text-sm">
+                                                <i class="fas fa-phone"></i>
+                                                <span>Call</span>
+                                            </button>
+                                            <button class="text-cyan-400 hover:text-cyan-300 flex items-center gap-2 text-sm">
+                                                <i class="fas fa-directions"></i>
+                                                <span>Directions</span>
+                                            </button>
+                                        </div>
+                                        
+                                        ${v.latitude && v.longitude ? `
+                                        <button onclick="focusOnMap(${v.latitude}, ${v.longitude}, '${v.name.replace(/'/g, "\\'")}')" 
+                                                class="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-sm font-bold flex items-center gap-2 transition">
+                                            <i class="fas fa-map-pin"></i>
+                                            View Map
+                                        </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    // Add markers to map
+                    data.forEach(venue => {
+                        if (venue.latitude && venue.longitude) {
+                            const marker = L.marker([venue.latitude, venue.longitude])
+                                .addTo(map)
+                                .bindPopup(`<b>${venue.name}</b><br>${venue.address_line1 || ''}`);
+                            markers.push(marker);
+                        }
+                    });
+                    
+                    // Center map on city if coordinates available
+                    if (cityCoordinates[city]) {
+                        map.setView([cityCoordinates[city].lat, cityCoordinates[city].lng], 12);
+                    }
+                    
+                    document.getElementById('locationStatus').innerHTML = `<i class="fas fa-check-circle text-green-500"></i> Showing ${count} businesses in ${city}`;
+                }
+            } catch (error) {
+                console.error('Error loading city:', error);
+                document.getElementById('locationStatus').innerHTML = `<i class="fas fa-exclamation-triangle text-red-500"></i> Error loading businesses`;
+                document.getElementById('businessCount').textContent = 'Error loading businesses';
+            }
+        }
+        
+        // Focus map on specific location
+        function focusOnMap(lat, lng, name) {
+            map.setView([lat, lng], 15);
+            markers.forEach(marker => {
+                if (marker.getLatLng().lat === lat && marker.getLatLng().lng === lng) {
+                    marker.openPopup();
+                }
+            });
+        }
+        
+        // Detect user location
+        function detectLocation() {
+            if (!navigator.geolocation) {
+                document.getElementById('locationStatus').innerHTML = '<i class="fas fa-exclamation-triangle text-yellow-500"></i> Geolocation not supported';
+                return;
+            }
+            
+            document.getElementById('locationStatus').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting your location...';
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const userLat = position.coords.latitude;
+                    const userLng = position.coords.longitude;
+                    
+                    // Find nearest city
+                    let nearestCity = null;
+                    let minDistance = Infinity;
+                    
+                    for (const [city, coords] of Object.entries(cityCoordinates)) {
+                        const distance = Math.sqrt(
+                            Math.pow(coords.lat - userLat, 2) + 
+                            Math.pow(coords.lng - userLng, 2)
+                        );
+                        
+                        if (distance < minDistance) {
+                            minDistance = distance;
+                            nearestCity = city;
+                        }
+                    }
+                    
+                    if (nearestCity && availableCities.includes(nearestCity)) {
+                        document.getElementById('citySelect').value = nearestCity;
+                        loadCity(nearestCity);
+                        map.setView([userLat, userLng], 12);
+                        
+                        // Add user location marker
+                        L.marker([userLat, userLng], {
+                            icon: L.divIcon({
+                                className: 'user-location-marker',
+                                html: '<i class="fas fa-user text-blue-500 text-xl"></i>',
+                                iconSize: [24, 24]
+                            })
+                        }).addTo(map).bindPopup('Your location').openPopup();
+                        
+                        document.getElementById('locationStatus').innerHTML = `<i class="fas fa-check-circle text-green-500"></i> Location detected! Nearest city: ${nearestCity}`;
+                    } else {
+                        document.getElementById('locationStatus').innerHTML = '<i class="fas fa-exclamation-circle text-yellow-500"></i> No nearby cities found in database';
+                    }
+                },
+                (error) => {
+                    console.error('Geolocation error:', error);
+                    document.getElementById('locationStatus').innerHTML = '<i class="fas fa-exclamation-triangle text-red-500"></i> Could not detect location';
+                }
+            );
+        }
+        
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCities();
+            
+            document.getElementById('citySelect').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    loadCity(e.target.value);
+                }
+            });
+            
+            document.getElementById('detectLocation').addEventListener('click', detectLocation);
+        });
+    </script>
+    
+    <style>
+        .user-location-marker {
+            background: transparent;
+            border: none;
+        }
+        
+        .leaflet-popup-content {
+            color: #333;
+        }
+        
+        select:focus {
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.5);
+        }
+        
+        /* Card hover effects */
+        .business-card {
+            transition: all 0.3s ease;
+        }
+        
+        .business-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.1);
+        }
+        
+        /* Image placeholder animation */
+        .image-placeholder {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Rating stars */
+        .rating-stars {
+            color: #fbbf24;
+        }
+        
+        /* Gradient borders */
+        .gradient-border {
+            position: relative;
+        }
+        
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 0.75rem;
+            padding: 2px;
+            background: linear-gradient(45deg, #06b6d4, #8b5cf6);
+            -webkit-mask: 
+                linear-gradient(#fff 0 0) content-box, 
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+    </style>
+</body>
+</html>

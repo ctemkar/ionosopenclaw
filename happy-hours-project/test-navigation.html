@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Navigation</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+    </style>
+</head>
+<body>
+    <h1>Venue Navigation Test</h1>
+    
+    <div id="test1" class="test-result info">
+        <h3>Test 1: Check if venue.html exists</h3>
+        <p id="test1-result">Testing...</p>
+    </div>
+    
+    <div id="test2" class="test-result info">
+        <h3>Test 2: Check if data.js has businesses</h3>
+        <p id="test2-result">Testing...</p>
+    </div>
+    
+    <div id="test3" class="test-result info">
+        <h3>Test 3: Test navigation URL</h3>
+        <p id="test3-result">Testing...</p>
+        <button onclick="testNavigation()">Test Navigation</button>
+    </div>
+    
+    <div id="test4" class="test-result info">
+        <h3>Test 4: Sample venue links</h3>
+        <div id="sample-links">Loading...</div>
+    </div>
+    
+    <script src="data.js"></script>
+    <script>
+        // Test 1: Check if venue.html exists
+        fetch('venue.html')
+            .then(response => {
+                const test1 = document.getElementById('test1');
+                const result = document.getElementById('test1-result');
+                if (response.ok) {
+                    test1.className = 'test-result success';
+                    result.textContent = '✓ venue.html exists and is accessible';
+                } else {
+                    test1.className = 'test-result error';
+                    result.textContent = '✗ venue.html not found';
+                }
+            })
+            .catch(error => {
+                document.getElementById('test1').className = 'test-result error';
+                document.getElementById('test1-result').textContent = '✗ Error checking venue.html: ' + error;
+            });
+        
+        // Test 2: Check if data.js has businesses
+        const test2 = document.getElementById('test2');
+        const test2Result = document.getElementById('test2-result');
+        if (window.businessesData && Array.isArray(window.businessesData)) {
+            test2.className = 'test-result success';
+            test2Result.textContent = `✓ data.js loaded with ${window.businessesData.length} businesses`;
+            
+            // Test 4: Show sample links
+            const sampleLinks = document.getElementById('sample-links');
+            const sampleBusinesses = window.businessesData.slice(0, 3);
+            sampleLinks.innerHTML = sampleBusinesses.map(business => 
+                `<p><a href="venue.html?id=${business.id}" target="_blank">${business.name}</a> (ID: ${business.id})</p>`
+            ).join('');
+        } else {
+            test2.className = 'test-result error';
+            test2Result.textContent = '✗ data.js not loaded or businessesData not found';
+        }
+        
+        // Test 3: Test navigation
+        function testNavigation() {
+            const test3 = document.getElementById('test3');
+            const test3Result = document.getElementById('test3-result');
+            
+            if (window.businessesData && window.businessesData.length > 0) {
+                const sampleId = window.businessesData[0].id;
+                const url = `venue.html?id=${sampleId}`;
+                test3.className = 'test-result success';
+                test3Result.innerHTML = `✓ Navigation URL: <code>${url}</code><br>
+                                        <a href="${url}" target="_blank">Click to test</a>`;
+            } else {
+                test3.className = 'test-result error';
+                test3Result.textContent = '✗ No businesses data available for testing';
+            }
+        }
+        
+        // Run test 3 automatically
+        setTimeout(testNavigation, 500);
+    </script>
+</body>
+</html>

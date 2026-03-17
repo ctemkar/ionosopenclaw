@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Website Update</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        .test { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .warning { background: #fff3cd; border-color: #ffeaa7; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        .url { background: #f8f9fa; padding: 10px; border-radius: 3px; font-family: monospace; }
+        .timestamp { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>🔄 Test Website Update</h1>
+    
+    <div class="test success">
+        <h2>✅ Changes Deployed:</h2>
+        <ol>
+            <li><strong>Timestamp Banner</strong> - Shows current time at top of page</li>
+            <li><strong>Version Number</strong> - In app.js console log</li>
+            <li><strong>Business Hours Fix</strong> - Shows "Hours not specified"</li>
+            <li><strong>Click Navigation</strong> - Cards navigate to venue pages</li>
+        </ol>
+    </div>
+    
+    <div class="test">
+        <h2>🔗 Test URLs (Open in New Tab):</h2>
+        
+        <h3>1. Main Page with Cache Busting:</h3>
+        <div class="url">
+            <a href="https://alpha.lovehappyhours.com/?test=1&v=202603171042" target="_blank">
+                https://alpha.lovehappyhours.com/?test=1&v=202603171042
+            </a>
+        </div>
+        <p><strong>Look for:</strong> Blue banner at top with timestamp</p>
+        
+        <h3>2. Direct App.js Source:</h3>
+        <div class="url">
+            <a href="https://alpha.lovehappyhours.com/app.js?v=202603171042" target="_blank">
+                https://alpha.lovehappyhours.com/app.js?v=202603171042
+            </a>
+        </div>
+        <p><strong>Look for:</strong> "Version: 2026-03-17-10:42-FIXED" at top</p>
+        
+        <h3>3. Test Venue Page:</h3>
+        <div class="url">
+            <a href="https://alpha.lovehappyhours.com/venue.html?id=00e12267-9822-4d32-8bc8-5d1925f90b12&v=202603171042" target="_blank">
+                https://alpha.lovehappyhours.com/venue.html?id=00e12267-9822-4d32-8bc8-5d1925f90b12&v=202603171042
+            </a>
+        </div>
+        <p><strong>Look for:</strong> Improved hours message</p>
+    </div>
+    
+    <div class="test warning">
+        <h2>🎯 What to Check:</h2>
+        
+        <h3>On Main Page:</h3>
+        <ul>
+            <li>Blue banner at top with <span class="timestamp">timestamp</span></li>
+            <li>Business cards show <strong>"Hours not specified"</strong> (not --:-- - --:--)</li>
+            <li>Clicking a card navigates to venue page</li>
+            <li>Open Console (F12) → Should see: <code>HappyHoursApp v2026-03-17-10:42-FIXED loaded</code></li>
+        </ul>
+        
+        <h3>If NOT seeing updates:</h3>
+        <ol>
+            <li>Open in <strong>Incognito/Private</strong> window</li>
+            <li>Press <strong>Ctrl+Shift+Delete</strong> → Clear "Cached images and files"</li>
+            <li>Use the test URLs above with <code>?v=202603171042</code></li>
+            <li>Wait 2 minutes and try again</li>
+        </ol>
+    </div>
+    
+    <div class="test">
+        <h2>📊 Quick Verification Script:</h2>
+        <p>Copy and paste into browser console (F12):</p>
+        <div class="url">
+<pre>
+// Check if updates are loaded
+console.log('=== Website Update Check ===');
+
+// Check timestamp banner
+const banner = document.getElementById('deployment-banner');
+if (banner) {
+    console.log('✅ Timestamp banner found:', banner.textContent);
+} else {
+    console.log('❌ Timestamp banner NOT found - old version');
+}
+
+// Check app version
+if (typeof HappyHoursApp !== 'undefined') {
+    console.log('✅ HappyHoursApp loaded');
+    // Try to access version
+    try {
+        const app = new HappyHoursApp();
+        console.log('App version:', app.version);
+    } catch(e) {
+        console.log('Could not instantiate app');
+    }
+} else {
+    console.log('❌ HappyHoursApp NOT loaded');
+}
+
+// Check business hours display
+const firstCard = document.querySelector('.business-card');
+if (firstCard) {
+    const hoursDiv = firstCard.querySelector('.business-hours');
+    if (hoursDiv) {
+        console.log('Business hours text:', hoursDiv.textContent);
+        if (hoursDiv.textContent.includes('--:--')) {
+            console.log('❌ OLD VERSION: Still showing --:-- - --:--');
+        } else if (hoursDiv.textContent.includes('Hours not specified')) {
+            console.log('✅ NEW VERSION: Showing "Hours not specified"');
+        }
+    }
+}
+</pre>
+        </div>
+    </div>
+    
+    <script>
+        // Add cache busting to all links
+        document.querySelectorAll('a').forEach(link => {
+            if (link.href.includes('alpha.lovehappyhours.com')) {
+                const url = new URL(link.href);
+                if (!url.searchParams.has('v')) {
+                    url.searchParams.set('v', Date.now());
+                    link.href = url.toString();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
